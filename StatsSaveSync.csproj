@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build: dotnet build -c Release. Installs nothing; copy the DLL and manifest by hand. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>StatsSaveSync</AssemblyName>
+    <RootNamespace>StatsSaveSync</RootNamespace>
+    <Version>1.1.3</Version>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GameDir Condition="'$(GameDir)' == ''">G:\SteamLibrary\steamapps\common\Sons Of The Forest</GameDir>
+    <LoaderDir>$(GameDir)\_Redloader</LoaderDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\*.cs" />
+    <Reference Include="$(LoaderDir)\net6\RedLoader.dll;$(LoaderDir)\net6\SonsSdk.dll;$(LoaderDir)\net6\0Harmony.dll;$(LoaderDir)\net6\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(LoaderDir)\Game\Il2Cppmscorlib.dll;$(LoaderDir)\Game\Sons.dll;$(LoaderDir)\Game\Sons.Save.dll;$(LoaderDir)\Game\Sons.Gameplay.GameSetup.dll;$(LoaderDir)\Game\Endnight.dll;$(LoaderDir)\Game\Sons.Weapon.dll;$(LoaderDir)\Game\Sons.Item.dll;$(LoaderDir)\Game\BulletBallistics.dll;$(LoaderDir)\Game\Unity.TextMeshPro.dll;$(LoaderDir)\Game\UnityEngine.UI.dll;$(LoaderDir)\Game\UnityEngine.CoreModule.dll;$(LoaderDir)\Game\UnityEngine.AnimationModule.dll" Private="false" />
+  </ItemGroup>
+</Project>
