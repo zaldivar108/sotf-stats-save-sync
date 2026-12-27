@@ -47,6 +47,19 @@ Check("first level marks the effect", EffectChange.MarkApplied, SyncLogic.NextEf
 Check("back to 0 undoes the effect", EffectChange.Undo, SyncLogic.NextEffectChange(0f, true));
 Check("never upgraded is left alone", EffectChange.None, SyncLogic.NextEffectChange(0f, false));
 
+Check("switched on, a level counts in full", 3f, SyncLogic.EffectiveLevel(3f, true));
+Check("switched off, a level counts as 0", 0f, SyncLogic.EffectiveLevel(3f, false));
+Check("switched off, the undo value still gets through", float.Epsilon, SyncLogic.EffectiveLevel(float.Epsilon, false));
+Check("switching off undoes an active effect", EffectChange.Undo, SyncLogic.NextEffectChange(SyncLogic.EffectiveLevel(3f, false), true));
+Check("switching on again brings it back", EffectChange.MarkApplied, SyncLogic.NextEffectChange(SyncLogic.EffectiveLevel(3f, true), false));
+
+Check("the first look at a world always updates", true, SyncLogic.StrengthNeedsUpdate(12, 12, false));
+Check("a new world at strength 1 drops the last world's 15", true, SyncLogic.StrengthNeedsUpdate(1, 15, true));
+Check("an unchanged strength level updates nothing", false, SyncLogic.StrengthNeedsUpdate(12, 12, true));
+Check("a strength level of 0 is not loaded yet", false, SyncLogic.StrengthNeedsUpdate(0, 15, false));
+Check("special points are hidden at level 9", false, SyncLogic.HasSpecialPoints(9));
+Check("special points are shown at level 10", true, SyncLogic.HasSpecialPoints(10));
+
 Check("levels 1 and 2 cost 2 points", (2, 2), (AimRules.Cost(0), AimRules.Cost(1)));
 Check("levels 3 to 5 cost 4 points", (4, 4), (AimRules.Cost(2), AimRules.Cost(4)));
 Check("level 5 removes 75 percent", 75, (int)MathF.Round(AimRules.Reduction(5) * 100));

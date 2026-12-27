@@ -54,6 +54,20 @@ public static class SyncLogic
     /// </summary>
     public static int WritablePoints(int freePoints) => Math.Clamp(freePoints, 0, 50);
 
+    /// <summary>
+    /// The level the game gets to feel. Switched off, every level counts as 0. float.Epsilon is the value that undoes an
+    /// effect, so it always gets through.
+    /// </summary>
+    public static float EffectiveLevel(float level, bool upgradesOn) => upgradesOn || level <= float.Epsilon ? level : 0f;
+
+    private const int FirstSpecialPointLevel = 10;
+
+    /// <summary>Level 0 means the player is not loaded yet. The first look at a world always updates, to replace the last world's level.</summary>
+    public static bool StrengthNeedsUpdate(int level, int knownLevel, bool shownThisWorld) =>
+        level > 0 && (!shownThisWorld || level != knownLevel);
+
+    public static bool HasSpecialPoints(int strengthLevel) => strengthLevel >= FirstSpecialPointLevel;
+
     /// <summary>The stats mod never puts some values back when a level returns to 0, so that has to be tracked.</summary>
     public static EffectChange NextEffectChange(float level, bool applied)
     {

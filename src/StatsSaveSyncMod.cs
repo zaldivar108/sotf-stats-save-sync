@@ -42,7 +42,7 @@ public class StatsSaveSyncMod : SonsMod
         OnLateUpdateCallback = AimSteadier.OnLateUpdate;
     }
 
-    private static bool Active => _links != null && !_failed;
+    internal static bool Active => _links != null && !_failed;
 
     /// <summary>Not for guests: it is unknown whether the game's save event runs for them, and a missed one would lose upgrades.</summary>
     private static bool WithGameSave => Config.WithGameSave.Value && !_isGuest;
@@ -51,7 +51,16 @@ public class StatsSaveSyncMod : SonsMod
     {
         Config.Init();
         Config.ResetUpgrades.Value = false;
+        Config.MaxStrength.Value = false;
+        Config.MaxStrength.OnValueChanged.Subscribe((_, wanted) =>
+        {
+            if (wanted)
+            {
+                StrengthWatch.RequestMax();
+            }
+        });
         Config.ResetUpgrades.OnValueChanged.Subscribe((_, wanted) => _resetPending |= wanted);
+        Config.UpgradesOn.OnValueChanged.Subscribe((_, on) => AfterSwitched(on));
         Config.DebugPoints.OnValueChanged.Subscribe((_, _) => _applyPending = true);
         Config.WithGameSave.OnValueChanged.Subscribe((_, enabled) => AfterModeChanged(enabled));
         TryLink();
@@ -114,6 +123,12 @@ public class StatsSaveSyncMod : SonsMod
         _applyPending = true;
     }
 
+    private static void AfterSwitched(bool on)
+    {
+        _applyPending = true;
+        RLog.Msg($"[StatsSaveSync] Upgrades switched {(on ? "on" : "off")}.");
+    }
+
     /// <summary>Without this, the stats mod could re-read its older file and drop upgrades bought before the switch.</summary>
     private static void AfterModeChanged(bool withGameSave)
     {
@@ -150,7 +165,9 @@ public class StatsSaveSyncMod : SonsMod
                 return;
             }
 
-            // The save hooks go first. If one is missing, the stats mod must keep writing its file by itself.
+            // On its own and before everything else: the crash fix must work even if a later hook fails.
+            StrengthWatch.Hook(HarmonyInstance, links);
+            // Then the save hooks. If one is missing, the stats mod must keep writing its file by itself.
             HarmonyInstance.Patch(
                 AccessTools.Method(typeof(SaveGameManager), nameof(SaveGameManager.Save), new[] { typeof(string), typeof(string), typeof(bool) }),
                 postfix: Hook(nameof(AfterGameSave)));
@@ -159,6 +176,8 @@ public class StatsSaveSyncMod : SonsMod
                 prefix: Hook(nameof(BeforeGameLoad), HarmonyLib.Priority.First), postfix: Hook(nameof(AfterGameLoad)));
             HarmonyInstance.Patch(AccessTools.Method(typeof(PlayerKnightVAction), nameof(PlayerKnightVAction.StartRiding)),
                 postfix: Hook(nameof(AfterStartRiding), HarmonyLib.Priority.Last));
+            // Before LoadStats, which calls the setters: a method patched later may already be built into its caller.
+            UpgradeSwitch.Hook(HarmonyInstance, links);
             HarmonyInstance.Patch(links.LoadStats, postfix: Hook(nameof(AfterLoadStats)));
             HarmonyInstance.Patch(links.Quitting, prefix: Hook(nameof(BeforeQuitting)), postfix: Hook(nameof(AfterQuitting)));
             HarmonyInstance.Patch(links.WriteFile, prefix: Hook(nameof(BeforeWriteJson)));
@@ -180,7 +199,7 @@ public class StatsSaveSyncMod : SonsMod
         new(typeof(StatsSaveSyncMod).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!) { priority = priority };
 
     /// <summary>After a failure every hook steps aside, so the stats mod works as it does without this one.</summary>
-    private static void Fail(string step, Exception ex)
+    internal static void Fail(string step, Exception ex)
     {
         _failed = true;
         RLog.Error($"[StatsSaveSync] Failed while {step}, so upgrades are saved on every purchase again: {ex}");
@@ -436,7 +455,7 @@ public class StatsSaveSyncMod : SonsMod
 
         foreach (StickyEffect effect in links.StickyEffects)
         {
-            EffectChange change = SyncLogic.NextEffectChange(effect.Level, effect.Applied);
+            EffectChange change = SyncLogic.NextEffectChange(UpgradeSwitch.EffectiveLevel(effect.Level), effect.Applied);
             if (change == EffectChange.None)
             {
                 continue;
@@ -460,7 +479,11 @@ public class StatsSaveSyncMod : SonsMod
 
         try
         {
-            EffectChange change = SyncLogic.NextEffectChange(_links!.KnightVLevel, _knightVApplied);
+            float level = _links!.KnightVLevel;
+            float effective = UpgradeSwitch.EffectiveLevel(level);
+            // Switched off, the stats mod has still just set the upgraded speed, so that always has to be undone.
+            bool applied = _knightVApplied || effective < level;
+            EffectChange change = SyncLogic.NextEffectChange(effective, applied);
             if (change == EffectChange.Undo)
             {
                 __instance._controlDefinition.MaxVelocity = NormalKnightVSpeed;
@@ -480,6 +503,7 @@ public class StatsSaveSyncMod : SonsMod
     private static void OnUpdate()
     {
         AimSteadier.OnUpdate();
+        StrengthWatch.OnUpdate();
         if (_resetPending)
         {
             _resetPending = false;

@@ -16,6 +16,9 @@ public static class AimUpgrade
     /// <summary>A field, so it is captured, restored and cleared together with the stats mod's own levels.</summary>
     public static float Level;
 
+    /// <summary>0 while all upgrades are switched off.</summary>
+    public static float EffectiveLevel => UpgradeSwitch.EffectiveLevel(Level);
+
     private static StatsLinks? _links;
     private static SLabelOptions? _levelLabel;
     private static SLabelOptions? _bonusLabel;

@@ -143,7 +143,7 @@ public static class AimSteadier
 
         Pose body = BodyPose();
         Pose raw = body.Inverse().Times(ToPose(muzzle));
-        float reduction = AimRules.Reduction(AimUpgrade.Level);
+        float reduction = AimRules.Reduction(AimUpgrade.EffectiveLevel);
         _correction = _filter.Correction(raw, reduction, Time.deltaTime);
         if (_filter.Settled)
         {
@@ -177,7 +177,7 @@ public static class AimSteadier
             return;
         }
 
-        bool steadied = _aiming && AimUpgrade.Level > 0f && _weapon != null && __instance.Pointer == _weapon.Pointer;
+        bool steadied = _aiming && AimUpgrade.EffectiveLevel > 0f && _weapon != null && __instance.Pointer == _weapon.Pointer;
         if (Config.LogAim.Value)
         {
             RLog.Msg($"[StatsSaveSync] Shot with item {__instance._weaponItemId}, steadied: {steadied}.");
@@ -210,7 +210,7 @@ public static class AimSteadier
         _filter.Reset();
         if (Config.LogAim.Value && RawSway.Samples > 30)
         {
-            RLog.Msg($"[StatsSaveSync] Aim Stability level {AimUpgrade.Level}: sway without it {RawSway}, with it {SteadiedSway}, "
+            RLog.Msg($"[StatsSaveSync] Aim Stability level {AimUpgrade.EffectiveLevel}: sway without it {RawSway}, with it {SteadiedSway}, "
                 + $"as drawn {DrawnSway}. "
                 + $"Largest twitch: {RawTwitch} without it, {SteadiedTwitch} with it.");
         }
